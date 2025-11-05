@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/failures.dart';
 import '../data/auth_service.dart';
+import '../data/change_password_request.dart';
 import '../data/login_request.dart';
+import '../data/update_profile_request.dart';
 import '../data/user_model.dart';
 
 enum AuthState {
@@ -35,8 +37,11 @@ class AuthProvider extends ChangeNotifier {
 
   // Set remember me
   void setRememberMe(bool value) {
-    _rememberMe = value;
-    notifyListeners();
+    if (_rememberMe != value) {
+      _rememberMe = value;
+      // Don't call notifyListeners() here to avoid unnecessary rebuilds
+      // The UI will handle its own state for the checkbox
+    }
   }
 
   // Check initial auth status
@@ -150,5 +155,51 @@ class AuthProvider extends ChangeNotifier {
   @override
   void dispose() {
     super.dispose();
+  }
+
+  // Update profile
+  Future<bool> updateProfile(UpdateProfileRequest request) async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    final result = await _authService.updateProfile(request);
+    
+    return result.fold(
+      (failure) {
+        // For update profile, don't change to error state that might trigger logout
+        // Keep authenticated state and just show error
+        _errorMessage = failure.message;
+        _setState(AuthState.authenticated);
+        return false;
+      },
+      (user) {
+        _user = user;
+        _setState(AuthState.authenticated);
+        return true;
+      },
+    );
+  }
+
+  // Change password
+  Future<bool> changePassword(ChangePasswordRequest request) async {
+    _setState(AuthState.loading);
+    _clearError();
+
+    final result = await _authService.changePassword(request);
+    
+    return result.fold(
+      (failure) {
+        // For change password, don't change to error state that might trigger logout
+        // Keep authenticated state and just show error
+        _errorMessage = failure.message;
+        _setState(AuthState.authenticated);
+        return false;
+      },
+      (_) {
+        // Password changed successfully, maintain authenticated state
+        _setState(AuthState.authenticated);
+        return true;
+      },
+    );
   }
 }

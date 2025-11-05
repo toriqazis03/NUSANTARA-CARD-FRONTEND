@@ -6,6 +6,8 @@ import 'core/network/api_client.dart';
 import 'core/storage/enhanced_local_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_router.dart';
+import 'features/analytics/data/analytics_service.dart';
+import 'features/analytics/presentation/analytics_provider.dart';
 import 'features/area_gudang/providers/area_gudang_provider.dart';
 import 'features/area_gudang/services/area_gudang_service.dart';
 import 'features/auth/data/auth_service.dart';
@@ -16,10 +18,14 @@ import 'features/gudang/data/gudang_service.dart';
 import 'features/gudang/presentation/providers/gudang_provider.dart';
 import 'features/kategori_barang/providers/kategori_barang_provider.dart';
 import 'features/kategori_barang/services/kategori_barang_service.dart';
+import 'features/log_aktivitas/data/log_aktivitas_service.dart';
+import 'features/log_aktivitas/presentation/log_aktivitas_provider.dart';
 import 'features/optimization/presentation/providers/optimization_provider.dart';
 import 'features/optimization/presentation/providers/rekomendasi_provider.dart';
 import 'features/penempatan_barang/providers/penempatan_barang_provider.dart';
 import 'features/penempatan_barang/services/penempatan_barang_service.dart';
+import 'features/reports/data/reports_service.dart';
+import 'features/reports/presentation/reports_provider.dart';
 import 'features/users/data/user_service.dart';
 import 'features/users/presentation/user_provider.dart';
 
@@ -54,6 +60,15 @@ void main() async {
   // Initialize penempatan barang service
   final penempatanBarangService = PenempatanBarangService(apiClient);
   
+  // Initialize analytics service
+  final analyticsService = AnalyticsService(apiClient);
+  
+  // Initialize log aktivitas service
+  final logAktivitasService = LogAktivitasService(apiClient);
+  
+  // Initialize reports service
+  final reportsService = ReportsService(apiClient);
+  
   runApp(MyApp(
     localStorage: localStorage,
     authService: authService,
@@ -63,6 +78,9 @@ void main() async {
     kategoriBarangService: kategoriBarangService,
     barangService: barangService,
     penempatanBarangService: penempatanBarangService,
+    analyticsService: analyticsService,
+    logAktivitasService: logAktivitasService,
+    reportsService: reportsService,
   ));
 }
 
@@ -75,6 +93,9 @@ class MyApp extends StatelessWidget {
   final KategoriBarangService kategoriBarangService;
   final BarangService barangService;
   final PenempatanBarangService penempatanBarangService;
+  final AnalyticsService analyticsService;
+  final LogAktivitasService logAktivitasService;
+  final ReportsService reportsService;
 
   const MyApp({
     super.key,
@@ -86,6 +107,9 @@ class MyApp extends StatelessWidget {
     required this.kategoriBarangService,
     required this.barangService,
     required this.penempatanBarangService,
+    required this.analyticsService,
+    required this.logAktivitasService,
+    required this.reportsService,
   });
 
   @override
@@ -99,6 +123,9 @@ class MyApp extends StatelessWidget {
         Provider.value(value: kategoriBarangService),
         Provider.value(value: barangService),
         Provider.value(value: penempatanBarangService),
+        Provider.value(value: analyticsService),
+        Provider.value(value: logAktivitasService),
+        Provider.value(value: reportsService),
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authService),
         ),
@@ -125,6 +152,15 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => RekomendasiProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AnalyticsProvider(analyticsService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => LogAktivitasProvider(logAktivitasService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ReportsProvider(reportsService),
         ),
       ],
       child: Consumer<AuthProvider>(

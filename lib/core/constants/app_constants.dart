@@ -22,6 +22,11 @@ class AppConstants {
   static const String refreshEndpoint = '/auth/refresh';
   static const String logoutEndpoint = '/auth/logout';
   static const String profileEndpoint = '/auth/me';
+  static const String updateProfileEndpoint = '/auth/update-profile';
+  static const String changePasswordEndpoint = '/auth/change-password';
+  
+  // Analytics Endpoints
+  static const String dashboardAnalyticsEndpoint = '/analytics/dashboard';
   
   // Validation
   static const int minPasswordLength = 6;

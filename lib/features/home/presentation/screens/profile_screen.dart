@@ -191,8 +191,7 @@ class ProfileScreen extends StatelessWidget {
                       title: 'Edit Profile',
                       subtitle: 'Ubah informasi personal',
                       onTap: () {
-                        // TODO: Navigate to edit profile
-                        _showEditProfileDialog(context);
+                        context.go('/profile/edit');
                       },
                     ),
                     _buildMenuOption(
@@ -200,8 +199,7 @@ class ProfileScreen extends StatelessWidget {
                       title: 'Ubah Password',
                       subtitle: 'Ganti password akun',
                       onTap: () {
-                        // TODO: Navigate to change password
-                        _showChangePasswordDialog(context);
+                        context.go('/profile/change-password');
                       },
                     ),
                     _buildMenuOption(
@@ -382,38 +380,6 @@ class ProfileScreen extends StatelessWidget {
 
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
-  }
-
-  void _showEditProfileDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit Profile'),
-        content: const Text('Fitur edit profile akan diimplementasikan dengan form yang dapat mengedit nama, email, dan nomor telepon.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showChangePasswordDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ubah Password'),
-        content: const Text('Fitur ubah password akan diimplementasikan dengan form validasi password lama dan password baru.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showAboutDialog(BuildContext context) {

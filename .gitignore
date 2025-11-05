@@ -51,3 +51,5 @@ app.*.map.json
 *.sh
 *.docx
 Activity_Diagram_Login_Visual.png
+/venv_usecase/
+/venv_mockup/

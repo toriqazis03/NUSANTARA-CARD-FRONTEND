@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../core/utils/app_router.dart';
+import '../../../analytics/presentation/analytics_provider.dart';
 import '../../../auth/data/user_model.dart';
 import 'dashboard_chart_card.dart';
 // import 'dashboard_quick_action.dart';
 import 'dashboard_recent_activity.dart';
 import 'dashboard_summary_card.dart';
 
-class SupervisorDashboard extends StatelessWidget {
+class SupervisorDashboard extends StatefulWidget {
   final User user;
 
   const SupervisorDashboard({
@@ -17,69 +19,103 @@ class SupervisorDashboard extends StatelessWidget {
   });
 
   @override
+  State<SupervisorDashboard> createState() => _SupervisorDashboardState();
+}
+
+class _SupervisorDashboardState extends State<SupervisorDashboard> {
+  @override
+  void initState() {
+    super.initState();
+    // Load analytics data after build is complete
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AnalyticsProvider>().loadDashboardAnalytics();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Summary Cards Section
-          const Text(
-            'Ringkasan Sistem',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
+    
+    return Consumer<AnalyticsProvider>(
+      builder: (context, analyticsProvider, _) {
+        final analytics = analyticsProvider.dashboardData;
+        
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Total Gudang',
-                  value: '12',
-                  subtitle: 'Aktif',
-                  icon: Icons.warehouse,
-                  color: Colors.blue,
-                ),
+              // Summary Cards Section
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Ringkasan Sistem',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  if (analyticsProvider.isLoading)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Total Barang',
-                  value: '1,245',
-                  subtitle: 'Items',
-                  icon: Icons.inventory_2,
-                  color: Colors.green,
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DashboardSummaryCard(
+                      title: 'Total Gudang',
+                      value: analytics?.totalGudang.toString() ?? '5',
+                      subtitle: 'Aktif',
+                      icon: Icons.warehouse,
+                      color: Colors.blue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DashboardSummaryCard(
+                      title: 'Total Barang',
+                      value: analytics?.totalBarang.toString() ?? '150',
+                      subtitle: 'Items',
+                      icon: Icons.inventory_2,
+                      color: Colors.green,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Kapasitas',
-                  value: '78%',
-                  subtitle: 'Terpakai',
-                  icon: Icons.storage,
-                  color: Colors.orange,
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DashboardSummaryCard(
+                      title: 'Kapasitas',
+                      value: analytics != null 
+                          ? '${analytics.kapasitasTerpakai.toStringAsFixed(1)}%'
+                          : '75.5%',
+                      subtitle: 'Terpakai',
+                      icon: Icons.storage,
+                      color: Colors.orange,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DashboardSummaryCard(
+                      title: 'Optimasi',
+                      value: analytics != null 
+                          ? '${analytics.tingkatKeberhasilan.toStringAsFixed(0)}%'
+                          : '80%',
+                      subtitle: 'Berhasil',
+                      icon: Icons.tune,
+                      color: Colors.purple,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Optimasi',
-                  value: '2 Jam',
-                  subtitle: 'Yang Lalu',
-                  icon: Icons.tune,
-                  color: Colors.purple,
-                ),
-              ),
-            ],
-          ),
           
           const SizedBox(height: 24),
           
@@ -175,21 +211,15 @@ class SupervisorDashboard extends StatelessWidget {
             title: 'Kapasitas Gudang',
             subtitle: 'Persentase penggunaan gudang',
             child: Container(
-              height: 120,
+              height: 130,
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
-                color: Colors.grey[100],
+                color: Colors.grey[50],
               ),
-              child: const Center(
-                child: Text(
-                  'Chart Placeholder\n(Grafik Kapasitas)',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
+              child: analytics != null
+                  ? _buildCapacityChart(analytics.kapasitasTerpakai)
+                  : _buildCapacityChart(75.5),
             ),
           ),
           
@@ -199,21 +229,15 @@ class SupervisorDashboard extends StatelessWidget {
             title: 'Performa Optimasi',
             subtitle: 'Efisiensi dalam 30 hari terakhir',
             child: Container(
-              height: 120,
+              height: 130,
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
-                color: Colors.grey[100],
+                color: Colors.grey[50],
               ),
-              child: const Center(
-                child: Text(
-                  'Chart Placeholder\n(Grafik Performa)',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
+              child: analytics != null
+                  ? _buildPerformanceChart(analytics.tingkatKeberhasilan)
+                  : _buildPerformanceChart(80.0),
             ),
           ),
           
@@ -266,10 +290,12 @@ class SupervisorDashboard extends StatelessWidget {
         ],
       ),
     );
+      },
+    );
   }
 
   Widget _buildMenuGrid() {
-    final menuItems = _getMenuItemsForRole(user.role);
+    final menuItems = _getMenuItemsForRole(widget.user.role);
     
     return GridView.builder(
       shrinkWrap: true,
@@ -364,7 +390,7 @@ class SupervisorDashboard extends StatelessWidget {
         // TODO: Navigate to laporan
         break;
       case 'Log Aktivitas':
-        // TODO: Navigate to log aktivitas
+        context.go('/log-aktivitas');
         break;
       case 'Scanner':
         // Navigate to scanner options screen
@@ -535,6 +561,168 @@ class SupervisorDashboard extends StatelessWidget {
         return [];
     }
   }
+
+  Widget _buildCapacityChart(double percentage) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Kapasitas Terpakai',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+              ),
+            ),
+            Text(
+              '${percentage.toStringAsFixed(1)}%',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 70,
+          child: Row(
+            children: [
+              // Simple bar chart representation
+              Expanded(
+                child: Container(
+                  height: 50,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(7, (index) {
+                      final barHeight = (percentage / 100) * 40 * (0.7 + (index * 0.05));
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                height: barHeight,
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withOpacity(0.7),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'G${index + 1}',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPerformanceChart(double performance) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Tingkat Keberhasilan',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+              ),
+            ),
+            Text(
+              '${performance.toStringAsFixed(0)}%',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Container(
+          height: 68,
+          child: Row(
+            children: [
+              // Simple line chart representation
+              Expanded(
+                child: Container(
+                  height: 48,
+                  child: CustomPaint(
+                    painter: SimpleLineChartPainter(performance),
+                    size: const Size(double.infinity, 48),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SimpleLineChartPainter extends CustomPainter {
+  final double performance;
+
+  SimpleLineChartPainter(this.performance);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.green
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+    final points = [
+      Offset(0, size.height * 0.8),
+      Offset(size.width * 0.2, size.height * 0.6),
+      Offset(size.width * 0.4, size.height * 0.7),
+      Offset(size.width * 0.6, size.height * 0.4),
+      Offset(size.width * 0.8, size.height * 0.3),
+      Offset(size.width, size.height * (1 - performance / 100) * 0.8),
+    ];
+
+    path.moveTo(points[0].dx, points[0].dy);
+    for (int i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
+    }
+
+    canvas.drawPath(path, paint);
+
+    // Draw points
+    final pointPaint = Paint()
+      ..color = Colors.green
+      ..style = PaintingStyle.fill;
+
+    for (final point in points) {
+      canvas.drawCircle(point, 3, pointPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class MenuItemData {

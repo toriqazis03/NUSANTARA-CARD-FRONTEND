@@ -60,12 +60,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _toggleRememberMe(bool? value) {
+    if (!mounted) return;
+    
+    final newValue = value ?? false;
     setState(() {
-      _rememberMe = value ?? false;
+      _rememberMe = newValue;
     });
-    if (mounted) {
-      context.read<AuthProvider>().setRememberMe(_rememberMe);
-    }
+    
+    // Update AuthProvider without triggering unnecessary rebuilds
+    context.read<AuthProvider>().setRememberMe(newValue);
   }
 
   Future<void> _login() async {
@@ -126,218 +129,228 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Consumer<AuthProvider>(
-          builder: (context, authProvider, child) {
-            return CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppConstants.defaultPadding),
-                    child: Column(
-                      children: [
-                        // Header section
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Logo
-                              SizedBox(
-                                width: 80,
-                                height: 80,
-                                child: Image.asset(
-                                  'assets/img/logo.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            AppColors.primaryBlue,
-                                            AppColors.primaryOrange,
-                                          ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          'NCS',
-                                          style: TextStyle(
-                                            color: AppColors.white,
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              
-                              const SizedBox(height: 24),
-                              
-                              // Welcome text
-                              Text(
-                                'Selamat Datang',
-                                style: AppTextStyles.h2.copyWith(
-                                  color: AppColors.primaryBlue,
-                                ),
-                              ),
-                              
-                              const SizedBox(height: 8),
-                              
-                              Text(
-                                'Masuk ke akun NCS Warehouse Mobile Anda',
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.grey,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                        
-                        // Form section
-                        Expanded(
-                          flex: 3,
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              children: [
-                                // Email field
-                                CustomTextField(
-                                  controller: _emailController,
-                                  label: 'Email',
-                                  hint: 'Masukkan email Anda',
-                                  keyboardType: TextInputType.emailAddress,
-                                  validator: _validateEmail,
-                                  prefixIcon: Icons.email_outlined,
-                                ),
-                                
-                                const SizedBox(height: 16),
-                                
-                                // Password field
-                                CustomTextField(
-                                  controller: _passwordController,
-                                  label: 'Password',
-                                  hint: 'Masukkan password Anda',
-                                  obscureText: _obscurePassword,
-                                  validator: _validatePassword,
-                                  prefixIcon: Icons.lock_outlined,
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                    onPressed: _togglePasswordVisibility,
-                                  ),
-                                ),
-                                
-                                const SizedBox(height: 16),
-                                
-                                // Remember me checkbox
-                                Row(
-                                  children: [
-                                    Checkbox(
-                                      value: _rememberMe,
-                                      onChanged: _toggleRememberMe,
-                                      activeColor: AppColors.primaryBlue,
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        'Ingat saya',
-                                        style: AppTextStyles.bodyMedium,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                
-                                const SizedBox(height: 32),
-                                
-                                // Login button
-                                CustomButton(
-                                  text: 'Masuk',
-                                  onPressed: authProvider.isLoading ? null : _login,
-                                  isLoading: authProvider.isLoading,
-                                ),
-                                
-                                const SizedBox(height: 16),
-                                
-                                // Error message
-                                if (authProvider.errorMessage != null)
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.error.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: AppColors.error.withOpacity(0.3),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.error_outline,
-                                          color: AppColors.error,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            authProvider.errorMessage!,
-                                            style: AppTextStyles.bodySmall.copyWith(
-                                              color: AppColors.error,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          icon: const Icon(Icons.close, size: 16),
-                                          color: AppColors.error,
-                                          onPressed: () {
-                                            authProvider.clearError();
-                                          },
-                                        ),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.all(AppConstants.defaultPadding),
+                child: Column(
+                  children: [
+                    // Header section
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Logo
+                          SizedBox(
+                            width: 80,
+                            height: 80,
+                            child: Image.asset(
+                              'assets/img/logo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        AppColors.primaryBlue,
+                                        AppColors.primaryOrange,
                                       ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'NCS',
+                                      style: TextStyle(
+                                        color: AppColors.white,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-                              ],
+                                );
+                              },
                             ),
                           ),
-                        ),
-                        
-                        // Footer section
-                        Expanded(
-                          flex: 1,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                '© ${DateTime.now().year} PT. NCS Bandung',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.grey,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Version ${AppConstants.appVersion}',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.grey,
-                                ),
-                              ),
-                            ],
+                          
+                          const SizedBox(height: 24),
+                          
+                          // Welcome text
+                          Text(
+                            'Selamat Datang',
+                            style: AppTextStyles.h2.copyWith(
+                              color: AppColors.primaryBlue,
+                            ),
                           ),
-                        ),
-                      ],
+                          
+                          const SizedBox(height: 8),
+                          
+                          Text(
+                            'Masuk ke akun NCS Warehouse Mobile Anda',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.grey,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    
+                    // Form section
+                    Expanded(
+                      flex: 3,
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          children: [
+                            // Email field
+                            CustomTextField(
+                              controller: _emailController,
+                              label: 'Email',
+                              hint: 'Masukkan email Anda',
+                              keyboardType: TextInputType.emailAddress,
+                              validator: _validateEmail,
+                              prefixIcon: Icons.email_outlined,
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Password field
+                            CustomTextField(
+                              controller: _passwordController,
+                              label: 'Password',
+                              hint: 'Masukkan password Anda',
+                              obscureText: _obscurePassword,
+                              validator: _validatePassword,
+                              prefixIcon: Icons.lock_outlined,
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: _togglePasswordVisibility,
+                              ),
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Remember me checkbox
+                            Row(
+                              children: [
+                                Checkbox(
+                                  value: _rememberMe,
+                                  onChanged: _toggleRememberMe,
+                                  activeColor: AppColors.primaryBlue,
+                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => _toggleRememberMe(!_rememberMe),
+                                    child: Text(
+                                      'Ingat saya',
+                                      style: AppTextStyles.bodyMedium,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            
+                            const SizedBox(height: 32),
+                            
+                            // Login button and error message - only these need Consumer
+                            Consumer<AuthProvider>(
+                              builder: (context, authProvider, child) {
+                                return Column(
+                                  children: [
+                                    // Login button
+                                    CustomButton(
+                                      text: 'Masuk',
+                                      onPressed: authProvider.isLoading ? null : _login,
+                                      isLoading: authProvider.isLoading,
+                                    ),
+                                    
+                                    const SizedBox(height: 16),
+                                    
+                                    // Error message
+                                    if (authProvider.errorMessage != null)
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.error.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.error.withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.error_outline,
+                                              color: AppColors.error,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                authProvider.errorMessage!,
+                                                style: AppTextStyles.bodySmall.copyWith(
+                                                  color: AppColors.error,
+                                                ),
+                                              ),
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(Icons.close, size: 16),
+                                              color: AppColors.error,
+                                              onPressed: () {
+                                                authProvider.clearError();
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    
+                    // Footer section
+                    Expanded(
+                      flex: 1,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            '© ${DateTime.now().year} PT. NCS Bandung',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.grey,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Version ${AppConstants.appVersion}',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         ),
       ),
     );

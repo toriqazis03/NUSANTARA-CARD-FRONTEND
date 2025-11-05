@@ -11,12 +11,15 @@ import '../../features/gudang/presentation/screens/gudang_management_screen.dart
 import '../../features/home/presentation/screens/main_home_screen.dart';
 import '../../features/home/presentation/screens/scanner_options_screen.dart';
 import '../../features/kategori_barang/screens/screens.dart';
+import '../../features/log_aktivitas/presentation/log_aktivitas_screen.dart';
 import '../../features/optimization/presentation/screens/optimization_dashboard_screen.dart';
 import '../../features/optimization/presentation/screens/optimization_form_screen.dart';
 import '../../features/optimization/presentation/screens/optimization_logs_screen.dart';
 import '../../features/optimization/presentation/screens/rekomendasi_detail_screen.dart';
 import '../../features/optimization/presentation/screens/rekomendasi_list_screen.dart';
 import '../../features/penempatan_barang/screens/penempatan_barang_screen.dart';
+import '../../features/profile/screens/change_password_screen.dart';
+import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/users/presentation/screens/user_management_screen.dart';
 
@@ -38,6 +41,9 @@ class AppRouter {
   static const String optimizationLogs = '/optimization/logs';
   static const String rekomendasiList = '/optimization/recommendations';
   static const String rekomendasiDetail = '/optimization/recommendations/:id';
+  static const String editProfile = '/profile/edit';
+  static const String changePassword = '/profile/change-password';
+  static const String logAktivitas = '/log-aktivitas';
 
   static GoRouter createRouter(AuthProvider authProvider) {
     return GoRouter(
@@ -237,6 +243,29 @@ class AppRouter {
           builder: (context, state) => RekomendasiDetailScreen(
             rekomendasiId: state.pathParameters['id']!,
           ),
+        ),
+        GoRoute(
+          path: editProfile,
+          name: 'edit-profile',
+          builder: (context, state) {
+            final user = authProvider.user;
+            if (user == null) {
+              return const Scaffold(
+                body: Center(child: Text('User not found')),
+              );
+            }
+            return EditProfileScreen(user: user);
+          },
+        ),
+        GoRoute(
+          path: changePassword,
+          name: 'change-password',
+          builder: (context, state) => const ChangePasswordScreen(),
+        ),
+        GoRoute(
+          path: logAktivitas,
+          name: 'log-aktivitas',
+          builder: (context, state) => const LogAktivitasScreen(),
         ),
       ],
       errorBuilder: (context, state) => Scaffold(

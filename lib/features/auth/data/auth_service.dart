@@ -5,8 +5,10 @@ import '../../../core/errors/exceptions.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/enhanced_local_storage.dart';
+import 'change_password_request.dart';
 import 'login_request.dart';
 import 'login_response.dart';
+import 'update_profile_request.dart';
 import 'user_model.dart';
 
 class AuthService {
@@ -184,6 +186,72 @@ class AuthService {
       await _localStorage.clearAllData();
     } catch (e) {
       // Ignore errors when clearing auth data
+    }
+  }
+
+  Future<Either<Failure, User>> updateProfile(UpdateProfileRequest request) async {
+    try {
+      final response = await _apiClient.put(
+        AppConstants.updateProfileEndpoint,
+        data: request.toJson(),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = response.data;
+        final user = User.fromJson(responseData['data'] as Map<String, dynamic>);
+        
+        // Update local storage with new user data
+        await _localStorage.saveUserData(user.toJson());
+        
+        return Right(user);
+      } else {
+        return Left(ServerFailure(
+          message: response.data['message'] ?? 'Failed to update profile',
+          code: response.statusCode,
+        ));
+      }
+    } on ValidationException catch (e) {
+      return Left(ValidationFailure(message: e.message, code: e.code));
+    } on UnauthorizedException catch (e) {
+      return Left(UnauthorizedFailure(message: e.message, code: e.code));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message, code: e.code));
+    } on TimeoutException catch (e) {
+      return Left(TimeoutFailure(message: e.message, code: e.code));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.code));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString(), code: 0));
+    }
+  }
+
+  Future<Either<Failure, void>> changePassword(ChangePasswordRequest request) async {
+    try {
+      final response = await _apiClient.put(
+        AppConstants.changePasswordEndpoint,
+        data: request.toJson(),
+      );
+
+      if (response.statusCode == 200) {
+        return const Right(null);
+      } else {
+        return Left(ServerFailure(
+          message: response.data['message'] ?? 'Failed to change password',
+          code: response.statusCode,
+        ));
+      }
+    } on ValidationException catch (e) {
+      return Left(ValidationFailure(message: e.message, code: e.code));
+    } on UnauthorizedException catch (e) {
+      return Left(UnauthorizedFailure(message: e.message, code: e.code));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message, code: e.code));
+    } on TimeoutException catch (e) {
+      return Left(TimeoutFailure(message: e.message, code: e.code));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.code));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString(), code: 0));
     }
   }
 }

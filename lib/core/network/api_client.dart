@@ -75,7 +75,15 @@ class ApiClient {
         onError: (error, handler) async {
           // Handle specific error cases
           if (error.response?.statusCode == 401) {
-            // Token expired, try to refresh
+            // Check if this is a refresh token request to avoid infinite loop
+            if (error.requestOptions.path == AppConstants.refreshEndpoint) {
+              // Refresh token endpoint failed, clear auth data
+              await _localStorage.clearAllData();
+              handler.next(error);
+              return;
+            }
+            
+            // For other 401 errors, try to refresh token
             final refreshed = await _attemptTokenRefresh();
             if (refreshed) {
               // Retry the original request with new token
@@ -92,10 +100,13 @@ class ApiClient {
               } catch (e) {
                 // If retry fails, proceed with original error
               }
-            } else {
-              // Refresh failed, clear all auth data
+            }
+            
+            // If refresh failed and this isn't a profile update, clear auth data
+            // For profile updates, let the AuthProvider handle the error
+            if (!error.requestOptions.path.contains('/auth/update-profile') &&
+                !error.requestOptions.path.contains('/auth/change-password')) {
               await _localStorage.clearAllData();
-              // TODO: Navigate to login screen
             }
           }
 

@@ -413,7 +413,7 @@ class LeaderPaketDashboard extends StatelessWidget {
         // TODO: Navigate to laporan
         break;
       case 'Log Aktivitas':
-        // TODO: Navigate to log aktivitas
+        context.go('/log-aktivitas');
         break;
       case 'Scanner':
         context.go('/scanner-options');

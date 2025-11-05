@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/core/network/api_client.dart';
 import '../lib/core/storage/enhanced_local_storage.dart';
+import '../lib/features/analytics/data/analytics_service.dart';
 import '../lib/features/area_gudang/services/area_gudang_service.dart';
 import '../lib/features/auth/data/auth_service.dart';
 import '../lib/features/barang/services/barang_service.dart';
 import '../lib/features/gudang/data/gudang_service.dart';
 import '../lib/features/kategori_barang/services/kategori_barang_service.dart';
+import '../lib/features/log_aktivitas/data/log_aktivitas_service.dart';
 import '../lib/features/penempatan_barang/services/penempatan_barang_service.dart';
+import '../lib/features/reports/data/reports_service.dart';
 import '../lib/features/users/data/user_service.dart';
 import '../lib/main.dart';
 
@@ -33,6 +36,9 @@ void main() {
     final kategoriBarangService = KategoriBarangService(apiClient);
     final barangService = BarangService(apiClient);
     final penempatanBarangService = PenempatanBarangService(apiClient);
+    final analyticsService = AnalyticsService(apiClient);
+    final logAktivitasService = LogAktivitasService(apiClient);
+    final reportsService = ReportsService(apiClient);
     
     await tester.pumpWidget(MyApp(
       localStorage: localStorage,
@@ -43,6 +49,9 @@ void main() {
       kategoriBarangService: kategoriBarangService,
       barangService: barangService,
       penempatanBarangService: penempatanBarangService,
+      analyticsService: analyticsService,
+      logAktivitasService: logAktivitasService,
+      reportsService: reportsService,
     ));
 
     // Wait for initialization
