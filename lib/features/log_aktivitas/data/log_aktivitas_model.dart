@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:intl/intl.dart';
 
 class LogAktivitas extends Equatable {
   final int id;
@@ -30,19 +31,45 @@ class LogAktivitas extends Equatable {
   });
 
   factory LogAktivitas.fromJson(Map<String, dynamic> json) {
+    // Parse model_id safely - could be int or string or null
+    int? parsedModelId;
+    if (json['model_id'] != null) {
+      if (json['model_id'] is int) {
+        parsedModelId = json['model_id'] as int;
+      } else if (json['model_id'] is String) {
+        parsedModelId = int.tryParse(json['model_id'] as String);
+      }
+    }
+
+    // Parse tanggal/waktu - API returns format "dd/MM/yyyy HH:mm:ss"
+    DateTime parsedTanggal;
+    try {
+      final waktuStr = json['waktu'] ?? json['tanggal'];
+      if (waktuStr != null) {
+        // Try to parse custom format: "13/11/2025 09:59:58"
+        final dateFormat = DateFormat('dd/MM/yyyy HH:mm:ss');
+        parsedTanggal = dateFormat.parse(waktuStr as String);
+      } else {
+        parsedTanggal = DateTime.now();
+      }
+    } catch (e) {
+      // Fallback to created_at if waktu/tanggal parsing fails
+      parsedTanggal = DateTime.parse(json['created_at'] as String);
+    }
+
     return LogAktivitas(
       id: json['id'] as int,
       aksi: json['aksi'] as String,
       deskripsi: json['deskripsi'] as String,
-      modelType: json['model_type'] as String?,
-      modelId: json['model_id'] != null ? json['model_id'] as int : null,
-      dataLama: json['data_lama'] as Map<String, dynamic>?,
-      dataBaru: json['data_baru'] as Map<String, dynamic>?,
+      modelType: json['model_type'] != null ? json['model_type'] as String : null,
+      modelId: parsedModelId,
+      dataLama: json['data_lama'] != null ? json['data_lama'] as Map<String, dynamic> : null,
+      dataBaru: json['data_baru'] != null ? json['data_baru'] as Map<String, dynamic> : null,
       userId: json['user_id'] != null ? json['user_id'] as int : (json['user'] != null ? json['user']['id'] as int : 0),
       user: json['user'] != null
           ? LogAktivitasUser.fromJson(json['user'] as Map<String, dynamic>)
           : null,
-      tanggal: DateTime.parse(json['tanggal'] as String),
+      tanggal: parsedTanggal,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -98,9 +125,9 @@ class LogAktivitasUser extends Equatable {
   factory LogAktivitasUser.fromJson(Map<String, dynamic> json) {
     return LogAktivitasUser(
       id: json['id'] as int,
-      name: json['name'] as String?,
+      name: json['name'] != null ? json['name'] as String : null,
       email: json['email'] as String,
-      role: json['role'] as String?,
+      role: json['role'] != null ? json['role'] as String : null,
     );
   }
 
@@ -152,15 +179,15 @@ class LogAktivitasPaginatedResponse extends Equatable {
       data: (json['data'] as List)
           .map((item) => LogAktivitas.fromJson(item as Map<String, dynamic>))
           .toList(),
-      firstPageUrl: json['first_page_url'] as String?,
-      from: json['from'] as int?,
+      firstPageUrl: json['first_page_url'] != null ? json['first_page_url'] as String : null,
+      from: json['from'] != null ? json['from'] as int : null,
       lastPage: json['last_page'] as int,
-      lastPageUrl: json['last_page_url'] as String?,
-      nextPageUrl: json['next_page_url'] as String?,
+      lastPageUrl: json['last_page_url'] != null ? json['last_page_url'] as String : null,
+      nextPageUrl: json['next_page_url'] != null ? json['next_page_url'] as String : null,
       path: json['path'] as String,
       perPage: json['per_page'] as int,
-      prevPageUrl: json['prev_page_url'] as String?,
-      to: json['to'] as int?,
+      prevPageUrl: json['prev_page_url'] != null ? json['prev_page_url'] as String : null,
+      to: json['to'] != null ? json['to'] as int : null,
       total: json['total'] as int,
     );
   }
